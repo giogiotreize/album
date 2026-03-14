@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Album Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface2: #f5f5f7;
+  --surface3: #ebebed;
+  --border: #e0e0e5;
+  --accent: #FF6A00;
+  --accent-light: rgba(255,106,0,0.10);
+  --accent-mid: rgba(255,106,0,0.18);
+  --text: #1d1d1f;
+  --text2: #6e6e73;
+  --text3: #aeaeb2;
+  --done: #34c759;
+  --progress: #FF6A00;
+  --todo: #aeaeb2;
+  --idea: #af52de;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  min-height: 100vh;
+  padding-bottom: 100px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* PASSWORD SCREEN */
+#lockScreen {
+  position: fixed; inset: 0; z-index: 9000;
+  background: #fff;
+  display: flex; align-items: center; justify-content: center;
+}
+#lockScreen.hidden { display: none; }
+.lock-card {
+  width: 100%; max-width: 360px; padding: 48px 40px;
+  text-align: center;
+}
+.lock-dot {
+  width: 48px; height: 48px; background: var(--accent);
+  border-radius: 14px; margin: 0 auto 24px;
+}
+.lock-title {
+  font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px;
+}
+.lock-sub {
+  font-size: 13px; color: var(--text2); margin-bottom: 32px;
+}
+.lock-input {
+  width: 100%; background: var(--surface2); border: 1.5px solid var(--border);
+  border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif;
+  font-size: 16px; padding: 13px 16px; outline: none; text-align: center;
+  letter-spacing: 4px; transition: border-color .15s; margin-bottom: 12px;
+}
+.lock-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+.lock-btn {
+  width: 100%; background: var(--accent); color: #fff; border: none;
+  padding: 13px; border-radius: 10px; font-family: 'Inter', sans-serif;
+  font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s;
+}
+.lock-btn:hover { background: #e05a00; }
+.lock-error {
+  font-size: 12px; color: #ff3b30; margin-top: 10px;
+  opacity: 0; transition: opacity .2s; min-height: 18px;
+}
+.lock-error.visible { opacity: 1; }
+
+/* TOP BAR */
+.topbar {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 56px;
+}
+
+.album-name-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  transition: background .15s;
+}
+.album-name-btn:hover { background: var(--surface3); }
+.album-name-text {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.album-name-icon { font-size: 13px; color: var(--text3); }
+
+.untitled-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  background: var(--accent-light);
+  border: none;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background .15s;
+  white-space: nowrap;
+}
+.untitled-btn:hover { background: var(--accent-mid); }
+
+/* PROGRESS STRIP */
+.progress-strip {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.progress-label { font-size: 12px; font-weight: 500; color: var(--text2); white-space: nowrap; }
+.progress-bar-outer { flex: 1; height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; min-width: 80px; }
+.progress-bar-inner { height: 100%; background: var(--accent); border-radius: 2px; transition: width .5s ease; }
+.progress-pct { font-size: 13px; font-weight: 600; color: var(--accent); min-width: 36px; text-align: right; }
+.stat-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.stat-chip {
+  display: flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 500;
+}
+
+/* TABS */
+.tabs {
+  display: flex;
+  padding: 0 32px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  gap: 0;
+  overflow-x: auto;
+}
+.tab-btn {
+  background: none; border: none;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px; font-weight: 500;
+  color: var(--text2);
+  padding: 14px 18px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color .15s;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* CONTENT */
+.content { padding: 28px 32px; max-width: 1200px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* OVERVIEW GRID */
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+
+.aspect-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  transition: box-shadow .2s, transform .2s;
+}
+.aspect-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+
+.aspect-card-header {
+  padding: 14px 16px 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer; border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.aspect-card-header:hover { background: var(--surface2); }
+.card-header-left { display: flex; align-items: center; gap: 8px; }
+.card-icon { font-size: 16px; }
+.card-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+
+.status-pill {
+  font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 20px;
+}
+.pill-done { background: rgba(52,199,89,.12); color: #1a8a35; }
+.pill-progress { background: var(--accent-light); color: var(--accent); }
+.pill-todo { background: var(--surface3); color: var(--text3); }
+.pill-idea { background: rgba(175,82,222,.1); color: #8944b8; }
+
+.aspect-items { padding: 10px 12px 12px; }
+
+.aspect-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  position: relative;
+}
+.aspect-item:hover .aspect-item-actions { opacity: 1; }
+.aspect-item-text { font-size: 13px; line-height: 1.5; color: var(--text); white-space: pre-wrap; word-break: break-word; padding-right: 52px; }
+.aspect-item-note { margin-top: 4px; font-size: 11px; color: var(--text2); font-style: italic; }
+.aspect-item-media { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.aspect-media-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; cursor: pointer; border: 1px solid var(--border); transition: opacity .15s; }
+.aspect-media-thumb:hover { opacity: .85; }
+.aspect-media-link {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10px; font-weight: 500; color: var(--accent);
+  background: var(--accent-light); padding: 3px 8px; border-radius: 5px;
+  text-decoration: none; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.aspect-media-link:hover { background: var(--accent-mid); }
+
+.aspect-item-actions {
+  position: absolute; top: 8px; right: 8px;
+  display: flex; gap: 3px; opacity: 0; transition: opacity .15s;
+}
+.item-action-btn {
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text2); cursor: pointer; font-size: 11px; padding: 3px 6px;
+  border-radius: 5px; transition: all .15s; font-family: 'Inter', sans-serif;
+}
+.item-action-btn:hover { background: var(--surface3); }
+.item-action-btn.del:hover { color: #ff3b30; border-color: #ff3b30; background: rgba(255,59,48,.06); }
+
+.aspect-add-btn {
+  width: 100%; background: none; border: 1.5px dashed var(--border);
+  color: var(--text3); font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 500;
+  padding: 8px; border-radius: var(--radius-sm); cursor: pointer;
+  transition: all .15s; margin-top: 2px;
+}
+.aspect-add-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+/* TRACKLIST */
+.tracks-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+.section-title { font-size: 20px; font-weight: 700; color: var(--text); }
+.btn-primary {
+  background: var(--accent); color: #fff; border: none;
+  padding: 9px 18px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+  border-radius: 20px; cursor: pointer; transition: background .15s;
+}
+.btn-primary:hover { background: #e05a00; }
+
+.tracks-list { display: flex; flex-direction: column; gap: 6px; }
+
+/* DRAG & DROP */
+.track-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .15s, opacity .15s, transform .15s;
+  user-select: none;
+}
+.track-row.dragging { opacity: .45; transform: scale(.99); box-shadow: none; }
+.track-row.drag-over { box-shadow: 0 0 0 2px var(--accent); }
+
+.track-row.done { border-left: 3px solid var(--done); }
+.track-row.in-progress { border-left: 3px solid var(--progress); }
+.track-row.todo { border-left: 3px solid var(--todo); }
+.track-row.idea { border-left: 3px solid var(--idea); }
+
+.track-top { display: grid; grid-template-columns: 28px 28px 1fr auto auto; align-items: center; gap: 10px; }
+
+.drag-handle {
+  cursor: grab; color: var(--text3); font-size: 14px; text-align: center;
+  padding: 4px; border-radius: 4px; transition: color .15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.drag-handle:hover { color: var(--text2); }
+.drag-handle:active { cursor: grabbing; }
+
+.track-num { font-size: 12px; font-weight: 700; color: var(--text3); text-align: center; }
+.track-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.track-name:hover { color: var(--accent); cursor: pointer; }
+.track-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.track-feat { font-size: 11px; color: var(--idea); }
+
+.track-meta-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.track-meta-pill {
+  font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 20px;
+  background: var(--surface2); color: var(--text2); border: 1px solid var(--border);
+}
+
+.track-status-pill { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+
+.track-actions-row {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+}
+.track-action-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text2); cursor: pointer; padding: 6px 12px;
+  border-radius: 20px; font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 500;
+  transition: all .15s;
+}
+.track-action-btn:hover { background: var(--surface3); color: var(--text); }
+.track-action-btn.play { background: var(--accent-light); border-color: rgba(255,106,0,.2); color: var(--accent); }
+.track-action-btn.play:hover { background: var(--accent-mid); }
+.track-action-btn.playing { background: var(--accent); color: #fff; border-color: var(--accent); }
+.track-delete-btn {
+  background: none; border: none; color: var(--text3); cursor: pointer;
+  font-size: 14px; padding: 5px; border-radius: 5px; transition: color .15s; margin-left: auto;
+}
+.track-delete-btn:hover { color: #ff3b30; }
+
+.track-audio-zone { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.track-audio-zone.open { display: block; }
+.upload-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; background: var(--surface2); border: 1.5px dashed var(--border);
+  border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 500;
+  color: var(--text2); transition: all .15s;
+}
+.upload-label:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.upload-label input { display: none; }
+.audio-fname { font-size: 11px; color: var(--text2); margin-top: 6px; }
+.track-audio-player { width: 100%; height: 32px; margin-top: 8px; accent-color: var(--accent); }
+
+.empty-state {
+  text-align: center; padding: 48px 24px; color: var(--text3);
+  font-size: 13px; border: 1.5px dashed var(--border); border-radius: var(--radius);
+  background: var(--surface);
+}
+.empty-state span { display: block; font-size: 32px; margin-bottom: 12px; }
+
+/* LYRICS */
+.lyrics-select-header { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+#lyricsTrackSelect {
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 500;
+  padding: 8px 14px; border-radius: var(--radius-sm); outline: none; cursor: pointer;
+  min-width: 200px; box-shadow: var(--shadow-sm);
+}
+#lyricsTrackSelect:focus { border-color: var(--accent); }
+
+.lyrics-empty { text-align: center; padding: 48px; color: var(--text3); font-size: 13px; border: 1.5px dashed var(--border); border-radius: var(--radius); background: var(--surface); }
+.lyrics-empty span { display: block; font-size: 32px; margin-bottom: 12px; }
+
+.lyrics-editor { display: flex; flex-direction: column; gap: 14px; }
+.lyrics-track-title { font-size: 28px; font-weight: 700; color: var(--text); }
+.lyrics-track-meta { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+.lyrics-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lyrics-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+.lyrics-section-header { padding: 10px 14px; background: var(--surface2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.lyrics-section-label { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+.lyrics-section-count { font-size: 11px; color: var(--text3); }
+.lyrics-textarea { width: 100%; background: transparent; border: none; color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; padding: 14px; outline: none; resize: none; min-height: 150px; line-height: 1.7; }
+.lyrics-textarea::placeholder { color: var(--text3); }
+.lyrics-full-section { grid-column: 1/-1; }
+.lyrics-save-bar { display: flex; align-items: center; gap: 10px; }
+.save-indicator { font-size: 12px; color: var(--done); font-weight: 500; opacity: 0; transition: opacity .4s; }
+.save-indicator.visible { opacity: 1; }
+
+/* MODALS */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1000; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(6px); }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: 18px; padding: 28px; width: 100%; max-width: 500px; animation: modalIn .2s ease; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2), 0 0 0 1px rgba(0,0,0,.06); }
+@keyframes modalIn { from { transform: scale(.96) translateY(8px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.modal h3 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text); font-family: 'Inter', sans-serif;
+  font-size: 14px; padding: 9px 12px; outline: none; transition: border-color .15s; resize: vertical;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+.form-group select option { background: var(--surface); }
+.modal-actions { display: flex; gap: 8px; margin-top: 20px; }
+.btn { padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; transition: all .15s; }
+.btn-orange { background: var(--accent); color: #fff; }
+.btn-orange:hover { background: #e05a00; }
+.btn-ghost { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--surface3); color: var(--text); }
+.form-divider { height: 1px; background: var(--border); margin: 14px 0; }
+.form-section-label { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+
+/* MEDIA ZONE */
+.media-zone { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
+.media-zone-title { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+.upload-media-label { display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px; background: var(--surface); border: 1.5px dashed var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text2); transition: all .15s; }
+.upload-media-label:hover { border-color: var(--accent); color: var(--accent); }
+.upload-media-label input { display: none; }
+.media-previews { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.media-preview-item { position: relative; }
+.media-preview-img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.media-preview-remove { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; background: #ff3b30; border-radius: 50%; border: none; cursor: pointer; font-size: 8px; color: #fff; display: flex; align-items: center; justify-content: center; }
+.media-url-row { display: flex; gap: 6px; align-items: center; margin-top: 10px; margin-bottom: 6px; }
+.media-url-row input { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: 'Inter', sans-serif; font-size: 12px; padding: 7px 10px; outline: none; }
+.media-url-row input:focus { border-color: var(--accent); }
+.media-url-row button { background: var(--accent); border: none; color: #fff; cursor: pointer; padding: 7px 12px; border-radius: var(--radius-sm); font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; transition: background .15s; white-space: nowrap; }
+.media-url-row button:hover { background: #e05a00; }
+.url-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.url-chip { display: flex; align-items: center; gap: 4px; background: var(--accent-light); border: 1px solid rgba(255,106,0,.2); border-radius: 20px; padding: 3px 10px; font-size: 10px; font-weight: 500; color: var(--accent); max-width: 180px; }
+.url-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.url-chip button { background: none; border: none; cursor: pointer; color: rgba(255,106,0,.5); font-size: 10px; padding: 0; line-height: 1; flex-shrink: 0; }
+.url-chip button:hover { color: #ff3b30; }
+
+/* PLAYER */
+.player-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border); padding: 10px 32px;
+  display: flex; align-items: center; gap: 16px; z-index: 400;
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 -4px 24px rgba(0,0,0,.08);
+}
+.player-bar.visible { transform: translateY(0); }
+.player-info { min-width: 140px; max-width: 180px; }
+.player-track-name { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-track-meta { font-size: 11px; color: var(--text2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-controls { display: flex; align-items: center; gap: 8px; }
+.player-btn { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 15px; padding: 4px; transition: color .15s; line-height: 1; }
+.player-btn:hover { color: var(--text); }
+.play-btn { width: 32px; height: 32px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; transition: background .15s; flex-shrink: 0; }
+.play-btn:hover { background: #e05a00; }
+.player-progress-zone { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.player-time { font-size: 11px; color: var(--text2); white-space: nowrap; min-width: 30px; font-variant-numeric: tabular-nums; }
+.player-seek, .player-vol { appearance: none; -webkit-appearance: none; outline: none; background: var(--surface3); border-radius: 2px; cursor: pointer; height: 3px; }
+.player-seek { flex: 1; }
+.player-vol { width: 60px; }
+.player-seek::-webkit-slider-thumb, .player-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; background: var(--accent); border-radius: 50%; cursor: pointer; }
+.player-seek::-moz-range-thumb, .player-vol::-moz-range-thumb { width: 11px; height: 11px; background: var(--accent); border-radius: 50%; cursor: pointer; border: none; }
+.player-close { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 14px; padding: 4px; transition: color .15s; flex-shrink: 0; }
+.player-close:hover { color: #ff3b30; }
+
+/* LIGHTBOX */
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 2000; align-items: center; justify-content: center; cursor: zoom-out; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 90vw; max-height: 90vh; object-fit: contain; border-radius: 8px; }
+.lightbox-close { position: fixed; top: 20px; right: 24px; background: rgba(255,255,255,.15); border: none; color: #fff; font-size: 20px; cursor: pointer; z-index: 2001; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+
+/* BUDGET */
+.budget-summary {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 20px;
+}
+.budget-kpi {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px; box-shadow: var(--shadow-sm);
+}
+.budget-kpi-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+.budget-kpi-value { font-size: 22px; font-weight: 700; color: var(--text); }
+.budget-kpi-value.over { color: #ff3b30; }
+.budget-kpi-value.accent { color: var(--accent); }
+
+.budget-categories { display: flex; flex-direction: column; gap: 20px; }
+.budget-category { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+.budget-category-header {
+  padding: 12px 16px; background: var(--surface2); border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.budget-cat-name { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+.budget-cat-total { font-size: 13px; font-weight: 700; color: var(--accent); }
+.budget-items-table { width: 100%; border-collapse: collapse; }
+.budget-items-table th {
+  font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase;
+  letter-spacing: .5px; padding: 8px 16px; text-align: left; border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.budget-items-table td { font-size: 13px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--text); }
+.budget-items-table tr:last-child td { border-bottom: none; }
+.budget-items-table tr:hover td { background: var(--surface2); }
+.budget-status-pill { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+.bpill-paid   { background: rgba(52,199,89,.12); color: #1a8a35; }
+.bpill-pending{ background: var(--accent-light); color: var(--accent); }
+.bpill-planned{ background: var(--surface3); color: var(--text3); }
+.budget-row-actions { display: flex; gap: 4px; }
+.tbl-btn { background: none; border: 1px solid var(--border); color: var(--text2); cursor: pointer; font-size: 10px; font-weight: 500; padding: 3px 8px; border-radius: 5px; font-family: 'Inter', sans-serif; transition: all .15s; }
+.tbl-btn:hover { background: var(--surface3); }
+.tbl-btn.del:hover { color: #ff3b30; border-color: #ff3b30; }
+.budget-empty { text-align: center; padding: 40px; color: var(--text3); font-size: 13px; border: 1.5px dashed var(--border); border-radius: var(--radius); background: var(--surface); }
+
+/* PLANNING */
+.planning-list { display: flex; flex-direction: column; gap: 8px; }
+.planning-month-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; padding: 12px 0 4px; }
+.event-row {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: var(--shadow-sm); display: grid;
+  grid-template-columns: 56px 1fr auto auto; align-items: center; gap: 14px;
+  transition: box-shadow .15s;
+}
+.event-row:hover { box-shadow: var(--shadow); }
+.event-row.done-event { opacity: .55; }
+.event-date-block { text-align: center; }
+.event-day { font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; }
+.event-month { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+.event-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.event-desc  { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.event-type-pill { font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+.etype-release  { background: rgba(255,106,0,.1); color: var(--accent); }
+.etype-studio   { background: rgba(52,199,89,.1); color: #1a8a35; }
+.etype-promo    { background: rgba(175,82,222,.1); color: #8944b8; }
+.etype-deadline { background: rgba(255,59,48,.1); color: #ff3b30; }
+.etype-autre    { background: var(--surface3); color: var(--text2); }
+.event-actions  { display: flex; gap: 4px; align-items: center; }
+.planning-empty { text-align: center; padding: 40px; color: var(--text3); font-size: 13px; border: 1.5px dashed var(--border); border-radius: var(--radius); background: var(--surface); }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+@media (max-width: 700px) {
+  .topbar, .progress-strip, .content, .tabs { padding-left: 16px; padding-right: 16px; }
+  .track-top { grid-template-columns: 28px 28px 1fr auto; }
+  .track-meta-pills { display: none; }
+  .form-row { grid-template-columns: 1fr; }
+  .lyrics-sections { grid-template-columns: 1fr; }
+  .player-bar { padding: 10px 16px; gap: 10px; }
+  .player-vol, .player-info { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-dot"></div>
+    <div class="lock-title">Album Studio</div>
+    <div class="lock-sub">Accès réservé — entre le mot de passe</div>
+    <input class="lock-input" type="password" id="lockInput" placeholder="••••••" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="lock-btn" onclick="checkPassword()">Entrer</button>
+    <div class="lock-error" id="lockError">Mot de passe incorrect</div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <button class="album-name-btn" onclick="editAlbumTitle()">
+    <span class="album-name-text" id="albumTitleDisplay">Mon Album</span>
+    <span class="album-name-icon"></span>
+  </button>
+  <a id="untitledBtn" class="untitled-btn" href="#" target="_blank" onclick="handleUntitledClick(event)">
+    ↗ untitled.mnt
+  </a>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-strip">
+  <span class="progress-label">Avancement</span>
+  <div class="progress-bar-outer"><div class="progress-bar-inner" id="globalBar" style="width:0%"></div></div>
+  <span class="progress-pct" id="globalPercent">0%</span>
+  <div class="stat-chips" id="statChips"></div>
+</div>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('overview',this)">Vue d'ensemble</button>
+  <button class="tab-btn" onclick="switchTab('tracks',this)">Tracklist</button>
+  <button class="tab-btn" onclick="switchTab('lyrics',this)">Paroles & Détails</button>
+  <button class="tab-btn" onclick="switchTab('budget',this)">Budget</button>
+  <button class="tab-btn" onclick="switchTab('planning',this)">Planning</button>
+</nav>
+
+<div class="content">
+
+  <!-- OVERVIEW -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="overview-grid" id="aspectGrid"></div>
+  </div>
+
+  <!-- TRACKLIST -->
+  <div class="tab-panel" id="tab-tracks">
+    <div class="tracks-header">
+      <h2 class="section-title">Tracklist</h2>
+      <button class="btn-primary" onclick="openTrackModal(null)">+ Ajouter</button>
+    </div>
+    <p style="font-size:11px;color:var(--text3);margin-bottom:14px">⠿ Glisse pour réordonner</p>
+    <div class="tracks-list" id="tracksList"></div>
+  </div>
+
+  <!-- LYRICS -->
+  <div class="tab-panel" id="tab-lyrics">
+    <div class="lyrics-select-header">
+      <h2 class="section-title">Paroles & Détails</h2>
+      <select id="lyricsTrackSelect" onchange="renderLyricsEditor()"></select>
+    </div>
+    <div id="lyricsContent"></div>
+  </div>
+
+  <!-- BUDGET -->
+  <div class="tab-panel" id="tab-budget">
+    <div class="tracks-header">
+      <h2 class="section-title">Budget</h2>
+      <button class="btn-primary" onclick="openBudgetModal(null)">+ Ajouter une dépense</button>
+    </div>
+    <div id="budgetSummary"></div>
+    <div id="budgetList"></div>
+  </div>
+
+  <!-- PLANNING -->
+  <div class="tab-panel" id="tab-planning">
+    <div class="tracks-header">
+      <h2 class="section-title">Planning</h2>
+      <button class="btn-primary" onclick="openEventModal(null)">+ Ajouter une date</button>
+    </div>
+    <div id="planningList"></div>
+  </div>
+
+</div>
+
+<!-- PLAYER -->
+<div class="player-bar" id="playerBar">
+  <div class="player-info">
+    <div class="player-track-name" id="playerName">—</div>
+    <div class="player-track-meta" id="playerMeta">—</div>
+  </div>
+  <div class="player-controls">
+    <button class="player-btn" onclick="skipTrack(-1)">⏮</button>
+    <button class="player-btn play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+    <button class="player-btn" onclick="skipTrack(1)">⏭</button>
+  </div>
+  <div class="player-progress-zone">
+    <span class="player-time" id="playerCurrent">0:00</span>
+    <input type="range" class="player-seek" id="playerSeek" min="0" max="100" value="0" oninput="seekAudio(this.value)">
+    <span class="player-time" id="playerDuration">0:00</span>
+  </div>
+  <span style="font-size:12px;color:var(--text3)"></span>
+  <input type="range" class="player-vol" id="playerVol" min="0" max="1" step="0.01" value="0.8" oninput="setVolume(this.value)">
+  <button class="player-close" onclick="closePlayer()">✕</button>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="albumTitleModal">
+  <div class="modal">
+    <h3>Informations album</h3>
+    <div class="form-group"><label>Titre de l'album</label><input type="text" id="albumTitleInput" placeholder="Ex: MINUIT ÉTERNEL"></div>
+    <div class="form-group"><label>Lien Untitled.mnt</label><input type="url" id="untitledInput" placeholder="https://untitled.mnt/..."></div>
+    <div class="modal-actions">
+      <button class="btn btn-orange" onclick="saveAlbumTitle()">Enregistrer</button>
+      <button class="btn btn-ghost" onclick="closeModal('albumTitleModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="aspectItemModal">
+  <div class="modal">
+    <h3 id="aspectItemModalTitle">Ajouter</h3>
+    <div class="form-group"><label>Contenu</label><textarea id="itemValue" rows="3" placeholder="Décris cet élément..."></textarea></div>
+    <div class="form-group"><label>Note rapide</label><input type="text" id="itemNote" placeholder="Référence, idée..."></div>
+    <div class="media-zone">
+      <div class="media-zone-title">Médias</div>
+      <label class="upload-media-label"><input type="file" id="itemMediaUpload" accept="image/*,video/*" multiple onchange="handleMediaUpload(this)">Photo / Vidéo</label>
+      <div class="media-previews" id="itemMediaPreviews"></div>
+      <div class="media-url-row">
+        <input type="url" id="itemUrlInput" placeholder="Lien YouTube, Drive, Instagram...">
+        <button onclick="addItemUrl()">Ajouter</button>
+      </div>
+      <div class="url-chips" id="itemUrlChips"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-orange" onclick="saveAspectItem()">Enregistrer</button>
+      <button class="btn btn-ghost" onclick="closeModal('aspectItemModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="aspectStatusModal">
+  <div class="modal">
+    <h3 id="aspectStatusModalTitle">Statut</h3>
+    <div class="form-group"><label>Statut de la section</label>
+      <select id="aspectStatusSelect">
+        <option value="todo">À faire</option>
+        <option value="idea">Idée</option>
+        <option value="in-progress">En cours</option>
+        <option value="done">Validé</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-orange" onclick="saveAspectStatus()">Valider</button>
+      <button class="btn btn-ghost" onclick="closeModal('aspectStatusModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="trackModal">
+  <div class="modal">
+    <h3 id="trackModalTitle">Titre</h3>
+    <div class="form-group"><label>Nom du titre</label><input type="text" id="trackName" placeholder="Ex: NUIT NOIRE"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Statut</label>
+        <select id="trackStatus">
+          <option value="todo">À faire</option><option value="idea">Idée</option>
+          <option value="in-progress">En cours</option><option value="done">Validé</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Feat</label><input type="text" id="trackFeat" placeholder="feat. Artiste"></div>
+    </div>
+    <div class="form-divider"></div>
+    <div class="form-section-label">Détails musicaux</div>
+    <div class="form-row">
+      <div class="form-group"><label>Style</label><input type="text" id="trackStyle" placeholder="Drill, trap mélo..."></div>
+      <div class="form-group"><label>Producteur</label><input type="text" id="trackProd" placeholder="@prod_name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>BPM</label><input type="number" id="trackBpm" placeholder="140"></div>
+      <div class="form-group"><label>Durée</label><input type="text" id="trackDuration" placeholder="3:20"></div>
+    </div>
+    <div class="form-divider"></div>
+    <div class="form-group"><label>Notes</label><textarea id="trackNote" rows="3" placeholder="Concept, vibe..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-orange" onclick="saveTrack()">Enregistrer</button>
+      <button class="btn btn-ghost" onclick="closeModal('trackModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET MODAL -->
+<div class="modal-overlay" id="budgetModal">
+  <div class="modal">
+    <h3 id="budgetModalTitle">Dépense</h3>
+    <div class="form-group"><label>Intitulé</label><input type="text" id="budgetLabel" placeholder="Ex: Studio Mix & Master"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Montant (€)</label><input type="number" id="budgetAmount" placeholder="0" min="0" step="0.01"></div>
+      <div class="form-group"><label>Catégorie</label>
+        <select id="budgetCat">
+          <option value="Production">Production</option>
+          <option value="Visuel">Visuel</option>
+          <option value="Promo">Promo</option>
+          <option value="Distribution">Distribution</option>
+          <option value="Autre">Autre</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Statut</label>
+        <select id="budgetStatus">
+          <option value="planned">Prévu</option>
+          <option value="pending">En attente</option>
+          <option value="paid">Payé</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Date</label><input type="date" id="budgetDate"></div>
+    </div>
+    <div class="form-group"><label>Notes</label><input type="text" id="budgetNote" placeholder="Prestataire, lien, détail..."></div>
+    <div class="modal-actions">
+      <button class="btn btn-orange" onclick="saveBudgetItem()">Enregistrer</button>
+      <button class="btn btn-ghost" onclick="closeModal('budgetModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- PLANNING MODAL -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal">
+    <h3 id="eventModalTitle">Date clé</h3>
+    <div class="form-group"><label>Titre</label><input type="text" id="eventTitle" placeholder="Ex: Sortie album"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Date</label><input type="date" id="eventDate"></div>
+      <div class="form-group"><label>Type</label>
+        <select id="eventType">
+          <option value="release">Sortie</option>
+          <option value="studio">Studio</option>
+          <option value="promo">Promo</option>
+          <option value="deadline">Deadline</option>
+          <option value="autre">Autre</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Description</label><textarea id="eventDesc" rows="2" placeholder="Détails, notes..."></textarea></div>
+    <div class="form-group"><label>Statut</label>
+      <select id="eventDone">
+        <option value="0">A venir</option>
+        <option value="1">Fait</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-orange" onclick="saveEvent()">Enregistrer</button>
+      <button class="btn btn-ghost" onclick="closeModal('eventModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<audio id="mainAudio"></audio>
+
+<script>
+// ── CONSTANTS ────────────────────────────────────────
+const ASPECTS = [
+  {id:'theme', icon:'', label:'Thème'},
+  {id:'style', icon:'', label:'Style Musical'},
+  {id:'cover', icon:'', label:'Cover'},
+  {id:'photos',icon:'', label:'Photos Bonus'},
+  {id:'da',    icon:'', label:'Direction Artistique'},
+  {id:'promo', icon:'', label:'Visuels Promo'},
+];
+
+const STATUS = {
+  done:        {label:'Validé',   pillCls:'pill-done',     rowCls:'done'},
+  'in-progress':{label:'En cours',pillCls:'pill-progress', rowCls:'in-progress'},
+  todo:        {label:'À faire',  pillCls:'pill-todo',     rowCls:'todo'},
+  idea:        {label:'Idée',     pillCls:'pill-idea',     rowCls:'idea'},
+};
+
+const LYRIC_SECTIONS = [
+  {id:'hook',  label:'Hook / Refrain', ph:'Écris le refrain...'},
+  {id:'v1',    label:'Couplet 1',       ph:'Premier couplet...'},
+  {id:'v2',    label:'Couplet 2',       ph:'Deuxième couplet...'},
+  {id:'v3',    label:'Couplet 3',       ph:'Troisième couplet...'},
+  {id:'bridge',label:'Bridge / Outro',  ph:'Bridge, outro, adlibs...'},
+  {id:'free',  label:'Idées brutes',    ph:'Punchlines, rimes, fragments...'},
+];
+
+// ── STATE ────────────────────────────────────────────
+function defaultState() {
+  return {
+    albumTitle: 'Mon Album', untitledUrl: '',
+    aspects: ASPECTS.reduce((a,x)=>{ a[x.id]={status:'todo',items:[]}; return a; }, {}),
+    tracks: [],
+    budget: [],
+    events: []
+  };
+}
+let S = loadState();
+
+// editing refs
+let editAspId = null, editItemIdx = null, editAspStatusId = null, editTrackIdx = null;
+let tmpMedia = [], tmpUrls = [], lyrTimer = null;
+let currentAudioIdx = -1;
+
+// drag state
+let dragSrcIdx = null;
+
+// ── PERSIST ──────────────────────────────────────────
+function loadState() {
+  try { const r=localStorage.getItem('albumstudio_v1'); return r?JSON.parse(r):defaultState(); }
+  catch { return defaultState(); }
+}
+function save() { try { localStorage.setItem('albumstudio_v1', JSON.stringify(S)); } catch(e){} }
+
+// ── RENDER ALL ───────────────────────────────────────
+function render() {
+  renderTopBar();
+  renderProgress();
+  renderAspects();
+  renderTracks();
+  renderLyricsSelect();
+  renderBudget();
+  renderPlanning();
+  save();
+}
+
+function renderTopBar() {
+  document.getElementById('albumTitleDisplay').textContent = S.albumTitle || 'Mon Album';
+  const btn = document.getElementById('untitledBtn');
+  btn.href = S.untitledUrl || '#';
+  btn.textContent = S.untitledUrl ? '↗ untitled.mnt' : '+ untitled.mnt';
+}
+
+function handleUntitledClick(e) {
+  if (!S.untitledUrl) { e.preventDefault(); editAlbumTitle(); }
+}
+
+function renderProgress() {
+  const all = [
+    ...ASPECTS.map(a => S.aspects[a.id]?.status || 'todo'),
+    ...S.tracks.map(t => t.status || 'todo')
+  ];
+  const total = all.length;
+  const counts = {done:0,'in-progress':0,idea:0,todo:0};
+  all.forEach(s => counts[s] = (counts[s]||0)+1);
+  const pct = total ? Math.round((counts.done/total)*100) : 0;
+  document.getElementById('globalBar').style.width = pct+'%';
+  document.getElementById('globalPercent').textContent = pct+'%';
+  document.getElementById('statChips').innerHTML = [
+    ['done',    'rgba(52,199,89,.1)',  '#1a8a35', '✓'],
+    ['in-progress','rgba(255,106,0,.1)','#FF6A00','●'],
+    ['idea',    'rgba(175,82,222,.1)','#8944b8','◆'],
+    ['todo',    'rgba(174,174,178,.1)','#aeaeb2','○'],
+  ].map(([k,bg,color,icon])=>`
+    <div class="stat-chip" style="background:${bg}">
+      <span style="font-size:10px;color:${color}">${icon}</span>
+      <span style="font-size:11px;font-weight:500;color:${color}">${counts[k]||0} ${STATUS[k].label}</span>
+    </div>`).join('');
+}
+
+// ── ASPECTS ──────────────────────────────────────────
+function renderAspects() {
+  document.getElementById('aspectGrid').innerHTML = ASPECTS.map(a => {
+    const data = S.aspects[a.id] || {status:'todo',items:[]};
+    const st = STATUS[data.status] || STATUS.todo;
+    return `
+    <div class="aspect-card">
+      <div class="aspect-card-header" onclick="openAspectStatusModal('${a.id}')">
+        <div class="card-header-left">
+          
+          <span class="card-title">${a.label}</span>
+        </div>
+        <span class="status-pill ${st.pillCls}">${st.label}</span>
+      </div>
+      <div class="aspect-items">
+        ${(data.items||[]).map((item,i) => renderAspectItem(a.id,item,i)).join('')}
+        <button class="aspect-add-btn" onclick="openAspectItemModal('${a.id}',null)">+ Ajouter</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderAspectItem(aspId, item, idx) {
+  const imgs = (item.mediaFiles||[]).map(f =>
+    `<img class="aspect-media-thumb" src="${f.dataUrl}" alt="" onclick="openLightbox('${f.dataUrl}')">`).join('');
+  const urls = (item.urls||[]).map(u =>
+    `<a class="aspect-media-link" href="${u}" target="_blank" title="${esc(u)}">${domain(u)}</a>`).join('');
+  return `
+  <div class="aspect-item">
+    <div class="aspect-item-actions">
+      <button class="item-action-btn" onclick="openAspectItemModal('${aspId}',${idx})">Éditer</button>
+      <button class="item-action-btn del" onclick="deleteAspectItem('${aspId}',${idx})">✕</button>
+    </div>
+    ${item.value ? `<div class="aspect-item-text">${esc(item.value)}</div>` : ''}
+    ${item.note  ? `<div class="aspect-item-note">${esc(item.note)}</div>` : ''}
+    ${(imgs||urls) ? `<div class="aspect-item-media">${imgs}${urls}</div>` : ''}
+  </div>`;
+}
+
+// ── TRACKS ───────────────────────────────────────────
+function renderTracks() {
+  const list = document.getElementById('tracksList');
+  if (!S.tracks.length) {
+    list.innerHTML = `<div class="empty-state"><span>—</span>Aucun titre — clique sur "+ Ajouter"</div>`;
+    return;
+  }
+  list.innerHTML = S.tracks.map((t,i) => {
+    const st = STATUS[t.status] || STATUS.todo;
+    const pills = [t.bpm?`${t.bpm} BPM`:null, t.duration||null, t.prod?t.prod:null].filter(Boolean);
+    const isPlaying = currentAudioIdx === i && !audio.paused;
+    return `
+    <div class="track-row ${st.rowCls}" id="trow-${i}"
+      draggable="true"
+      ondragstart="dragStart(event,${i})"
+      ondragover="dragOver(event,${i})"
+      ondrop="dragDrop(event,${i})"
+      ondragend="dragEnd(event)"
+      ondragleave="dragLeave(event)">
+      <div class="track-top">
+        <div class="drag-handle" title="Glisser pour réordonner">⠿</div>
+        <div class="track-num">${String(i+1).padStart(2,'0')}</div>
+        <div onclick="openTrackModal(${i})" style="cursor:pointer">
+          <div class="track-name">${esc(t.name||'Sans titre')}</div>
+          <div class="track-sub">${esc(t.style||'')}</div>
+          ${t.feat ? `<div class="track-feat">${esc(t.feat)}</div>` : ''}
+        </div>
+        <div class="track-meta-pills">${pills.map(p=>`<span class="track-meta-pill">${p}</span>`).join('')}</div>
+        <span class="track-status-pill ${st.pillCls}">${st.label}</span>
+      </div>
+      <div class="track-actions-row">
+        <button class="track-action-btn play ${isPlaying?'playing':''}" onclick="toggleTrackPlay(${i})">
+          ${isPlaying ? '⏸ Pause' : '▶ Écouter'}
+        </button>
+        <button class="track-action-btn" onclick="toggleAudioZone(${i})">Audio</button>
+        <button class="track-delete-btn" onclick="deleteTrack(event,${i})">✕</button>
+      </div>
+      <div class="track-audio-zone" id="tzone-${i}">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label class="upload-label"><input type="file" accept="audio/*" onchange="handleAudioUpload(${i},this)">Upload MP3 / WAV</label>
+          <span class="audio-fname">${t.audioName ? esc(t.audioName) : 'Aucun fichier'}</span>
+        </div>
+        ${t.audioData ? `<audio class="track-audio-player" controls src="${t.audioData}"></audio>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── DRAG & DROP ──────────────────────────────────────
+function dragStart(e, idx) {
+  dragSrcIdx = idx;
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => document.getElementById(`trow-${idx}`)?.classList.add('dragging'), 0);
+}
+function dragOver(e, idx) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.track-row').forEach(r => r.classList.remove('drag-over'));
+  document.getElementById(`trow-${idx}`)?.classList.add('drag-over');
+}
+function dragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+function dragDrop(e, idx) {
+  e.preventDefault();
+  if (dragSrcIdx === null || dragSrcIdx === idx) return;
+  const moved = S.tracks.splice(dragSrcIdx, 1)[0];
+  S.tracks.splice(idx, 0, moved);
+  if (currentAudioIdx === dragSrcIdx) currentAudioIdx = idx;
+  else if (currentAudioIdx === idx) currentAudioIdx = dragSrcIdx;
+  dragSrcIdx = null;
+  render();
+}
+function dragEnd(e) {
+  document.querySelectorAll('.track-row').forEach(r => {
+    r.classList.remove('dragging', 'drag-over');
+  });
+  dragSrcIdx = null;
+}
+
+// ── AUDIO ZONE ───────────────────────────────────────
+function toggleAudioZone(idx) {
+  document.getElementById(`tzone-${idx}`)?.classList.toggle('open');
+}
+
+function handleAudioUpload(idx, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    S.tracks[idx].audioData = e.target.result;
+    S.tracks[idx].audioName = file.name;
+    save(); renderTracks();
+    setTimeout(() => { document.getElementById(`tzone-${idx}`)?.classList.add('open'); }, 60);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── PLAYER ───────────────────────────────────────────
+const audio = document.getElementById('mainAudio');
+
+audio.addEventListener('timeupdate', () => {
+  if (audio.duration) {
+    document.getElementById('playerSeek').value = (audio.currentTime/audio.duration)*100;
+    document.getElementById('playerCurrent').textContent = fmt(audio.currentTime);
+  }
+});
+audio.addEventListener('loadedmetadata', () => {
+  document.getElementById('playerDuration').textContent = fmt(audio.duration);
+});
+audio.addEventListener('ended', () => skipTrack(1));
+audio.addEventListener('play',  () => { document.getElementById('playBtn').textContent='⏸'; renderTracks(); });
+audio.addEventListener('pause', () => { document.getElementById('playBtn').textContent='▶'; renderTracks(); });
+
+function toggleTrackPlay(idx) {
+  if (currentAudioIdx === idx && !audio.paused) { audio.pause(); return; }
+  playTrack(idx);
+}
+function playTrack(idx) {
+  const t = S.tracks[idx];
+  if (!t || !t.audioData) { toggleAudioZone(idx); return; }
+  currentAudioIdx = idx;
+  audio.src = t.audioData;
+  audio.volume = parseFloat(document.getElementById('playerVol').value);
+  audio.play();
+  document.getElementById('playerName').textContent = t.name || 'Sans titre';
+  document.getElementById('playerMeta').textContent = [t.style, t.feat].filter(Boolean).join(' · ') || '—';
+  document.getElementById('playerBar').classList.add('visible');
+}
+function togglePlay() { audio.paused ? audio.play() : audio.pause(); }
+function skipTrack(dir) {
+  const w = S.tracks.map((t,i) => t.audioData?i:null).filter(x=>x!==null);
+  if (!w.length) return;
+  const pos = w.indexOf(currentAudioIdx);
+  playTrack(w[(pos+dir+w.length)%w.length]);
+}
+function seekAudio(v) { if (audio.duration) audio.currentTime = (v/100)*audio.duration; }
+function setVolume(v) { audio.volume = v; }
+function closePlayer() {
+  audio.pause();
+  document.getElementById('playerBar').classList.remove('visible');
+  currentAudioIdx = -1; renderTracks();
+}
+function fmt(s) {
+  if (isNaN(s)) return '0:00';
+  return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+}
+
+// ── ASPECT ITEM MODAL ────────────────────────────────
+function openAspectItemModal(aspId, itemIdx) {
+  editAspId = aspId; editItemIdx = itemIdx; tmpMedia = []; tmpUrls = [];
+  const a = ASPECTS.find(x => x.id===aspId);
+  const item = itemIdx!==null ? (S.aspects[aspId].items[itemIdx]||{}) : {};
+  document.getElementById('aspectItemModalTitle').textContent = `${a.label}`;
+  document.getElementById('itemValue').value = item.value || '';
+  document.getElementById('itemNote').value  = item.note  || '';
+  document.getElementById('itemUrlInput').value = '';
+  tmpMedia = (item.mediaFiles||[]).map(f=>({...f}));
+  tmpUrls  = [...(item.urls||[])];
+  renderTmpMedia(); renderTmpUrls();
+  document.getElementById('aspectItemModal').classList.add('open');
+}
+function handleMediaUpload(input) {
+  Array.from(input.files).forEach(file => {
+    const r = new FileReader();
+    r.onload = e => { tmpMedia.push({dataUrl:e.target.result,name:file.name,type:file.type}); renderTmpMedia(); };
+    r.readAsDataURL(file);
+  });
+  input.value = '';
+}
+function renderTmpMedia() {
+  document.getElementById('itemMediaPreviews').innerHTML = tmpMedia.map((f,i) => `
+    <div class="media-preview-item">
+      <img class="media-preview-img" src="${f.dataUrl}" alt="">
+      <button class="media-preview-remove" onclick="tmpMedia.splice(${i},1);renderTmpMedia()">✕</button>
+    </div>`).join('');
+}
+function addItemUrl() {
+  const v = document.getElementById('itemUrlInput').value.trim();
+  if (!v) return;
+  try { new URL(v); } catch { alert('URL invalide'); return; }
+  tmpUrls.push(v); document.getElementById('itemUrlInput').value=''; renderTmpUrls();
+}
+function renderTmpUrls() {
+  document.getElementById('itemUrlChips').innerHTML = tmpUrls.map((u,i) => `
+    <div class="url-chip">
+      <span title="${u}">${domain(u)}</span>
+      <button onclick="tmpUrls.splice(${i},1);renderTmpUrls()">✕</button>
+    </div>`).join('');
+}
+function saveAspectItem() {
+  const item = {
+    value: document.getElementById('itemValue').value,
+    note:  document.getElementById('itemNote').value,
+    mediaFiles: [...tmpMedia], urls: [...tmpUrls]
+  };
+  const asp = S.aspects[editAspId];
+  if (!asp.items) asp.items = [];
+  if (editItemIdx !== null) asp.items[editItemIdx] = item; else asp.items.push(item);
+  closeModal('aspectItemModal'); render();
+}
+function deleteAspectItem(aspId, idx) {
+  S.aspects[aspId].items.splice(idx,1); render();
+}
+
+// ── ASPECT STATUS MODAL ──────────────────────────────
+function openAspectStatusModal(aspId) {
+  editAspStatusId = aspId;
+  const a = ASPECTS.find(x => x.id===aspId);
+  document.getElementById('aspectStatusModalTitle').textContent = `${a.label}`;
+  document.getElementById('aspectStatusSelect').value = S.aspects[aspId]?.status||'todo';
+  document.getElementById('aspectStatusModal').classList.add('open');
+}
+function saveAspectStatus() {
+  S.aspects[editAspStatusId].status = document.getElementById('aspectStatusSelect').value;
+  closeModal('aspectStatusModal'); render();
+}
+
+// ── TRACK MODAL ──────────────────────────────────────
+function openTrackModal(idx) {
+  editTrackIdx = idx;
+  const t = idx !== null ? S.tracks[idx] : null;
+  document.getElementById('trackModalTitle').textContent = t ? `Modifier — ${t.name||'Sans titre'}` : 'Nouveau titre';
+  ['trackName','trackStyle','trackFeat','trackProd','trackBpm','trackDuration','trackNote'].forEach(id => {
+    const key = id.replace('track','').toLowerCase();
+    document.getElementById(id).value = t?.[key] || '';
+  });
+  document.getElementById('trackStatus').value = t?.status || 'todo';
+  document.getElementById('trackModal').classList.add('open');
+}
+function saveTrack() {
+  const existing = editTrackIdx !== null ? S.tracks[editTrackIdx] : {};
+  const track = {
+    ...existing,
+    name:     document.getElementById('trackName').value,
+    style:    document.getElementById('trackStyle').value,
+    feat:     document.getElementById('trackFeat').value,
+    status:   document.getElementById('trackStatus').value,
+    prod:     document.getElementById('trackProd').value,
+    bpm:      document.getElementById('trackBpm').value,
+    duration: document.getElementById('trackDuration').value,
+    note:     document.getElementById('trackNote').value,
+  };
+  if (editTrackIdx !== null) S.tracks[editTrackIdx] = track; else S.tracks.push(track);
+  closeModal('trackModal'); render();
+}
+function deleteTrack(e, idx) {
+  e.stopPropagation();
+  if (confirm('Supprimer ce titre ?')) { S.tracks.splice(idx,1); render(); }
+}
+
+// ── ALBUM TITLE ──────────────────────────────────────
+function editAlbumTitle() {
+  document.getElementById('albumTitleInput').value = S.albumTitle || '';
+  document.getElementById('untitledInput').value   = S.untitledUrl || '';
+  document.getElementById('albumTitleModal').classList.add('open');
+  setTimeout(() => document.getElementById('albumTitleInput').focus(), 100);
+}
+function saveAlbumTitle() {
+  S.albumTitle  = document.getElementById('albumTitleInput').value;
+  S.untitledUrl = document.getElementById('untitledInput').value;
+  closeModal('albumTitleModal'); render();
+}
+
+// ── LYRICS ───────────────────────────────────────────
+function renderLyricsSelect() {
+  const sel = document.getElementById('lyricsTrackSelect');
+  const prev = sel.value;
+  sel.innerHTML = S.tracks.length
+    ? S.tracks.map((t,i) => `<option value="${i}">${String(i+1).padStart(2,'0')} — ${esc(t.name||'Sans titre')}</option>`).join('')
+    : '<option value="">Aucun titre</option>';
+  if (prev && sel.querySelector(`option[value="${prev}"]`)) sel.value = prev;
+  renderLyricsEditor();
+}
+function renderLyricsEditor() {
+  const idx = parseInt(document.getElementById('lyricsTrackSelect').value);
+  const el = document.getElementById('lyricsContent');
+  if (!S.tracks.length || isNaN(idx)) {
+    el.innerHTML = `<div class="lyrics-empty"><span>—</span>Ajoute d'abord des titres dans la Tracklist</div>`;
+    return;
+  }
+  const t = S.tracks[idx];
+  if (!t.lyrics) t.lyrics = {};
+  const meta = [t.bpm?`${t.bpm} BPM`:null, t.duration||null, t.prod||null, t.feat||null].filter(Boolean).join(' · ');
+  el.innerHTML = `
+  <div class="lyrics-editor">
+    <div>
+      <div class="lyrics-track-title">${esc(t.name||'SANS TITRE')}</div>
+      <div class="lyrics-track-meta">${meta || 'Aucune info — édite le titre'}</div>
+    </div>
+    <div class="lyrics-sections">
+      ${LYRIC_SECTIONS.map(sec => `
+        <div class="lyrics-section ${sec.id==='free'?'lyrics-full-section':''}">
+          <div class="lyrics-section-header">
+            <span class="lyrics-section-label">${sec.label}</span>
+            <span class="lyrics-section-count" id="cnt-${idx}-${sec.id}"></span>
+          </div>
+          <textarea class="lyrics-textarea" id="lyric-${idx}-${sec.id}" placeholder="${sec.ph}"
+            oninput="lyricsChanged(${idx},'${sec.id}',this)">${t.lyrics[sec.id]||''}</textarea>
+        </div>`).join('')}
+    </div>
+    <div class="lyrics-save-bar">
+      <button class="btn btn-orange" onclick="saveLyrics(${idx})">Sauvegarder</button>
+      <span class="save-indicator" id="saveInd">✓ Sauvegardé</span>
+    </div>
+  </div>`;
+  LYRIC_SECTIONS.forEach(sec => updateCnt(idx, sec.id, t.lyrics[sec.id]||''));
+}
+function lyricsChanged(idx, secId, el) {
+  updateCnt(idx, secId, el.value);
+  clearTimeout(lyrTimer);
+  lyrTimer = setTimeout(() => saveLyrics(idx, true), 1500);
+}
+function updateCnt(idx, secId, text) {
+  const el = document.getElementById(`cnt-${idx}-${secId}`);
+  if (!el) return;
+  const n = text.trim() ? text.trim().split('\n').length : 0;
+  el.textContent = n ? `${n} ligne${n>1?'s':''}` : '';
+}
+function saveLyrics(idx) {
+  const t = S.tracks[idx]; if (!t) return;
+  if (!t.lyrics) t.lyrics = {};
+  LYRIC_SECTIONS.forEach(sec => {
+    const el = document.getElementById(`lyric-${idx}-${sec.id}`);
+    if (el) t.lyrics[sec.id] = el.value;
+  });
+  save();
+  const ind = document.getElementById('saveInd');
+  if (ind) { ind.classList.add('visible'); setTimeout(()=>ind.classList.remove('visible'), 2000); }
+}
+
+// ── UTILS ────────────────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function domain(url) { try { return new URL(url).hostname.replace('www.',''); } catch { return url.slice(0,28); } }
+function openLightbox(src) { document.getElementById('lightboxImg').src=src; document.getElementById('lightbox').classList.add('open'); }
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active'); btn.classList.add('active');
+  if (id==='lyrics') renderLyricsSelect();
+  if (id==='budget') renderBudget();
+  if (id==='planning') renderPlanning();
+}
+
+// ── BUDGET ───────────────────────────────────────────
+const BUDGET_CATS = ['Production','Visuel','Promo','Distribution','Autre'];
+const BUDGET_STATUS = {
+  paid:    {label:'Payé',       cls:'bpill-paid'},
+  pending: {label:'En attente', cls:'bpill-pending'},
+  planned: {label:'Prévu',      cls:'bpill-planned'},
+};
+
+let editBudgetIdx = null;
+
+function renderBudget() {
+  if (!S.budget) S.budget = [];
+  const items = S.budget;
+  const total    = items.reduce((s,x)=>s+parseFloat(x.amount||0),0);
+  const paid     = items.filter(x=>x.status==='paid').reduce((s,x)=>s+parseFloat(x.amount||0),0);
+  const remaining= total - paid;
+
+  document.getElementById('budgetSummary').innerHTML = `
+    <div class="budget-summary">
+      <div class="budget-kpi">
+        <div class="budget-kpi-label">Budget total</div>
+        <div class="budget-kpi-value">${fmtEur(total)}</div>
+      </div>
+      <div class="budget-kpi">
+        <div class="budget-kpi-label">Payé</div>
+        <div class="budget-kpi-value" style="color:var(--done)">${fmtEur(paid)}</div>
+      </div>
+      <div class="budget-kpi">
+        <div class="budget-kpi-label">Restant</div>
+        <div class="budget-kpi-value accent">${fmtEur(remaining)}</div>
+      </div>
+      <div class="budget-kpi">
+        <div class="budget-kpi-label">Lignes</div>
+        <div class="budget-kpi-value">${items.length}</div>
+      </div>
+    </div>`;
+
+  if (!items.length) {
+    document.getElementById('budgetList').innerHTML = `<div class="budget-empty">Aucune dépense — clique sur "+ Ajouter une dépense"</div>`;
+    return;
+  }
+
+  // Group by category
+  const byCat = {};
+  BUDGET_CATS.forEach(c => { byCat[c] = []; });
+  items.forEach((item, i) => { (byCat[item.cat] = byCat[item.cat]||[]).push({...item, _idx:i}); });
+
+  document.getElementById('budgetList').innerHTML = `<div class="budget-categories">` +
+    BUDGET_CATS.filter(c => byCat[c]?.length).map(cat => {
+      const rows = byCat[cat];
+      const catTotal = rows.reduce((s,x)=>s+parseFloat(x.amount||0),0);
+      return `
+      <div class="budget-category">
+        <div class="budget-category-header">
+          <span class="budget-cat-name">${cat}</span>
+          <span class="budget-cat-total">${fmtEur(catTotal)}</span>
+        </div>
+        <table class="budget-items-table">
+          <thead><tr>
+            <th>Intitulé</th><th>Montant</th><th>Date</th><th>Statut</th><th>Note</th><th></th>
+          </tr></thead>
+          <tbody>
+            ${rows.map(item => {
+              const st = BUDGET_STATUS[item.status]||BUDGET_STATUS.planned;
+              return `<tr>
+                <td style="font-weight:600">${esc(item.label||'')}</td>
+                <td style="font-weight:700;color:var(--text)">${fmtEur(item.amount)}</td>
+                <td style="color:var(--text2)">${item.date ? fmtDate(item.date) : '—'}</td>
+                <td><span class="budget-status-pill ${st.cls}">${st.label}</span></td>
+                <td style="color:var(--text2);font-size:12px">${esc(item.note||'')}</td>
+                <td><div class="budget-row-actions">
+                  <button class="tbl-btn" onclick="openBudgetModal(${item._idx})">Éditer</button>
+                  <button class="tbl-btn del" onclick="deleteBudgetItem(${item._idx})">✕</button>
+                </div></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    }).join('') + `</div>`;
+}
+
+function fmtEur(v) {
+  const n = parseFloat(v)||0;
+  return n.toLocaleString('fr-FR', {style:'currency', currency:'EUR', minimumFractionDigits:0, maximumFractionDigits:0});
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  const months = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc'];
+  return `${parseInt(day)} ${months[parseInt(m)-1]} ${y}`;
+}
+
+function openBudgetModal(idx) {
+  editBudgetIdx = idx;
+  const item = idx !== null ? S.budget[idx] : null;
+  document.getElementById('budgetModalTitle').textContent = item ? 'Modifier la dépense' : 'Nouvelle dépense';
+  document.getElementById('budgetLabel').value  = item?.label  || '';
+  document.getElementById('budgetAmount').value = item?.amount || '';
+  document.getElementById('budgetCat').value    = item?.cat    || 'Production';
+  document.getElementById('budgetStatus').value = item?.status || 'planned';
+  document.getElementById('budgetDate').value   = item?.date   || '';
+  document.getElementById('budgetNote').value   = item?.note   || '';
+  document.getElementById('budgetModal').classList.add('open');
+}
+function saveBudgetItem() {
+  const item = {
+    label:  document.getElementById('budgetLabel').value,
+    amount: parseFloat(document.getElementById('budgetAmount').value)||0,
+    cat:    document.getElementById('budgetCat').value,
+    status: document.getElementById('budgetStatus').value,
+    date:   document.getElementById('budgetDate').value,
+    note:   document.getElementById('budgetNote').value,
+  };
+  if (!S.budget) S.budget=[];
+  if (editBudgetIdx !== null) S.budget[editBudgetIdx]=item; else S.budget.push(item);
+  closeModal('budgetModal'); render();
+}
+function deleteBudgetItem(idx) {
+  if (confirm('Supprimer cette dépense ?')) { S.budget.splice(idx,1); render(); }
+}
+
+// ── PLANNING ─────────────────────────────────────────
+const EVENT_TYPES = {
+  release:  {label:'Sortie',    cls:'etype-release'},
+  studio:   {label:'Studio',    cls:'etype-studio'},
+  promo:    {label:'Promo',     cls:'etype-promo'},
+  deadline: {label:'Deadline',  cls:'etype-deadline'},
+  autre:    {label:'Autre',     cls:'etype-autre'},
+};
+const MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const MONTHS_SHORT = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc'];
+
+let editEventIdx = null;
+
+function renderPlanning() {
+  if (!S.events) S.events=[];
+  const el = document.getElementById('planningList');
+  if (!S.events.length) {
+    el.innerHTML=`<div class="planning-empty">Aucune date — clique sur "+ Ajouter une date"</div>`;
+    return;
+  }
+  // Sort by date
+  const sorted = S.events.map((e,i)=>({...e,_idx:i})).sort((a,b)=>a.date<b.date?-1:1);
+  // Group by month
+  const byMonth = {};
+  sorted.forEach(ev => {
+    const key = ev.date ? ev.date.slice(0,7) : '0000-00';
+    (byMonth[key]=byMonth[key]||[]).push(ev);
+  });
+  el.innerHTML = `<div class="planning-list">` +
+    Object.entries(byMonth).map(([key, evts]) => {
+      const [y,m] = key.split('-');
+      const monthLabel = key==='0000-00' ? 'Sans date' : `${MONTHS_FR[parseInt(m)-1]} ${y}`;
+      return `<div class="planning-month-label">${monthLabel}</div>` +
+        evts.map(ev => {
+          const et = EVENT_TYPES[ev.type]||EVENT_TYPES.autre;
+          const day  = ev.date ? parseInt(ev.date.split('-')[2]) : '—';
+          const mon  = ev.date ? MONTHS_SHORT[parseInt(ev.date.split('-')[1])-1] : '';
+          return `
+          <div class="event-row ${ev.done==='1'?'done-event':''}">
+            <div class="event-date-block">
+              <div class="event-day">${day}</div>
+              <div class="event-month">${mon}</div>
+            </div>
+            <div>
+              <div class="event-title">${esc(ev.title||'Sans titre')}</div>
+              ${ev.desc?`<div class="event-desc">${esc(ev.desc)}</div>`:''}
+            </div>
+            <span class="event-type-pill ${et.cls}">${et.label}</span>
+            <div class="event-actions">
+              <button class="tbl-btn" onclick="openEventModal(${ev._idx})">Éditer</button>
+              <button class="tbl-btn del" onclick="deleteEvent(${ev._idx})">✕</button>
+            </div>
+          </div>`;
+        }).join('');
+    }).join('') + `</div>`;
+}
+
+function openEventModal(idx) {
+  editEventIdx = idx;
+  const ev = idx !== null ? S.events[idx] : null;
+  document.getElementById('eventModalTitle').textContent = ev ? 'Modifier la date' : 'Nouvelle date';
+  document.getElementById('eventTitle').value = ev?.title || '';
+  document.getElementById('eventDate').value  = ev?.date  || '';
+  document.getElementById('eventType').value  = ev?.type  || 'release';
+  document.getElementById('eventDesc').value  = ev?.desc  || '';
+  document.getElementById('eventDone').value  = ev?.done  || '0';
+  document.getElementById('eventModal').classList.add('open');
+}
+function saveEvent() {
+  const ev = {
+    title: document.getElementById('eventTitle').value,
+    date:  document.getElementById('eventDate').value,
+    type:  document.getElementById('eventType').value,
+    desc:  document.getElementById('eventDesc').value,
+    done:  document.getElementById('eventDone').value,
+  };
+  if (!S.events) S.events=[];
+  if (editEventIdx !== null) S.events[editEventIdx]=ev; else S.events.push(ev);
+  closeModal('eventModal'); render();
+}
+function deleteEvent(idx) {
+  if (confirm('Supprimer cette date ?')) { S.events.splice(idx,1); render(); }
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); })
+);
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
+});
+
+// ── PASSWORD ─────────────────────────────────────────
+const PASSWORD = 'work'; // <-- change ce mot de passe ici
+
+function checkPassword() {
+  const val = document.getElementById('lockInput').value;
+  if (val === PASSWORD) {
+    sessionStorage.setItem('unlocked','1');
+    document.getElementById('lockScreen').classList.add('hidden');
+  } else {
+    const err = document.getElementById('lockError');
+    err.classList.add('visible');
+    document.getElementById('lockInput').value = '';
+    document.getElementById('lockInput').focus();
+    setTimeout(() => err.classList.remove('visible'), 2000);
+  }
+}
+
+if (sessionStorage.getItem('unlocked') === '1') {
+  document.getElementById('lockScreen').classList.add('hidden');
+}
+
+render();
+</script>
+</body>
+</html>
